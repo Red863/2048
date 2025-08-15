@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>2048 遊戲</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background: #faf8ef;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 { margin: 10px 0; }
+    #score-board {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+    #game {
+      display: grid;
+      grid-template-columns: repeat(4, 100px);
+      gap: 10px;
+      margin: 20px auto;
+      width: max-content;
+    }
+    .tile {
+      width: 100px;
+      height: 100px;
+      background: #cdc1b4;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      font-weight: bold;
+      color: #776e65;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #8f7a66;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #a1887f;
+    }
+  </style>
+</head>
+<body>
+  <h1>2048 遊戲</h1>
+  <div id="score-board">分數：<span id="score">0</span></div>
+  <button onclick="restart()">重新開始</button>
+  <div id="game"></div>
+
+  <script>
+    const game = document.getElementById('game');
+    let grid = Array(4).fill().map(() => Array(4).fill(0));
+    let score = 0;
+
+    function draw() {
+      game.innerHTML = '';
+      grid.flat().forEach(val => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.textContent = val ? val : '';
+        tile.style.background = val ? `rgb(${255 - val}, ${255 - val}, 100)` : '#cdc1b4';
+        game.appendChild(tile);
+      });
+    }
+
+    function updateScore(points) {
+      score += points;
+      document.getElementById('score').textContent = score;
+    }
+
+    function restart() {
+      grid = Array(4).fill().map(() => Array(4).fill(0));
+      score = 0;
+      document.getElementById('score').textContent = score;
+      addRandom(); addRandom(); draw();
+    }
+
+    function addRandom() {
+      let empty = [];
+      grid.forEach((row, i) => row.forEach((val, j) => {
+        if (!val) empty.push([i, j]);
+      }));
+      if (empty.length) {
+        let [i, j] = empty[Math.floor(Math.random() * empty.length)];
+        grid[i][j] = Math.random() < 0.9 ? 2 : 4;
+      }
+    }
+
+    function slide(row) {
+      let arr = row.filter(val => val);
+      let points = 0;
+      for (let i = 0; i < arr.length - 1; i++) {
+        if (arr[i] === arr[i + 1]) {
+          arr[i] *= 2;
+          points += arr[i];
+          arr[i + 1] = 0;
+        }
+      }
+      updateScore(points);
+      return arr.filter(val => val).concat(Array(4 - arr.filter(val => val).length).fill(0));
+    }
+
+    function move(dir) {
+      let newGrid = Array(4).fill().map(() => Array(4).fill(0));
+      for (let i = 0; i < 4; i++) {
+        let row = grid[i];
+        if (dir === 'left') newGrid[i] = slide(row);
+        if (dir === 'right') newGrid[i] = slide(row.reverse()).reverse();
+        if (dir === 'up') {
+          let col = grid.map(r => r[i]);
+          let newCol = slide(col);
+          newCol.forEach((val, j) => newGrid[j][i] = val);
+        }
+        if (dir === 'down') {
+          let col = grid.map(r => r[i]).reverse();
+          let newCol = slide(col).reverse();
+          newCol.forEach((val, j) => newGrid[3 - j][i] = val);
+        }
+      }
+      grid = newGrid;
+      addRandom();
+      draw();
+    }
+
+    document.addEventListener('keydown', e => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+        move(e.key.replace('Arrow', '').toLowerCase());
+      }
+    });
+
+    // 📱 觸控操作
+    let touchStartX = 0, touchStartY = 0;
+    document.addEventListener('touchstart', e => {
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchend', e => {
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 30) move('right');
+        else if (dx < -30) move('left');
+      } else {
+        if (dy > 30) move('down');
+        else if (dy < -30) move('up');
+      }
+    }, { passive: true });
+
+    // 初始化
+    addRandom(); addRandom(); draw();
+  </script>
+</body>
+</html>
+
